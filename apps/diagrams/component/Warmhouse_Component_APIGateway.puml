@@ -1,0 +1,34 @@
+@startuml Warmhouse_Component_APIGateway
+title Warmhouse API Gateway Component Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Container(frontend, "Frontend application", "React", "Allows users to manage and monitor their home devices via browser")
+Container_Boundary(apiGateway, "API Gateway") {
+    Component(router, "Router", "Golang/Gin", "Routes incoming requests to appropriate handlers")
+    Component(authMiddleware, "Authentication Middleware", "Golang", "Validates OAuth tokens and user permissions")
+    Component(rateLimiter, "Rate Limiter", "Golang", "Limits request rate per user/IP")
+    Component(logger, "Logger", "Golang", "Logs all incoming and outgoing requests")
+    Component(serviceProxy, "Service Proxy", "Golang", "Proxies requests to microservices")
+    Component(circuitBreaker, "Circuit Breaker", "Golang", "Prevents cascade failures")
+}
+Container(userService, "User Service", "Golang", "Roles/permissions checking and management")
+Container(deviceService, "Device Service", "Golang", "Device management and telemetry")
+Container(productsService, "Products Service", "Golang", "Products management and payments")
+System_Ext(AuthenticationSystem, "Authentication system", "Authenticate users")
+
+Rel(frontend, router, "Sends API requests", "HTTPS/JSON")
+Rel(router, authMiddleware, "Validates request", "")
+Rel(authMiddleware, AuthenticationSystem, "Validates JWT token", "HTTPS")
+Rel(authMiddleware, rateLimiter, "Checks rate limit", "")
+Rel(rateLimiter, logger, "Logs request", "")
+Rel(logger, serviceProxy, "Forwards request", "")
+Rel(serviceProxy, circuitBreaker, "Checks service health", "")
+Rel(circuitBreaker, userService, "Routes user requests", "HTTP/gRPC")
+Rel(circuitBreaker, deviceService, "Routes device requests", "HTTP/gRPC")
+Rel(circuitBreaker, productsService, "Routes product requests", "HTTP/gRPC")
+
+@enduml
+

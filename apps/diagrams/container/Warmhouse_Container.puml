@@ -1,0 +1,50 @@
+@startuml Warmhouse_Containers
+title Warmhouse Containers Diagram
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "User", "User of the system, who uses the system to manage and monitor devices in the home")
+Person(admin, "Administrator", "Administrator of the system")
+System_Boundary(WarmhouseSystem, "Warmhouse system") {
+    Container(webApp, "WEB Application", "nginx", "Provides static content and frontend")
+    Container(frontend, "Frontend application", "React", "Allows users to manage and monitor their home devices via browser")
+    Container(apiGateway, "API Gateway", "Golang", "Single entry point for all backend services, handles routing, authentication, rate limiting")
+    Container(userService, "User Service", "Golang", "Roles/permissions checking and management")
+    Container(deviceService, "Device Service", "Golang", "Device management and telemetry")
+    Container(productsService, "Products Service", "Golang", "Products management and payments")
+    ContainerDb(staticDatabase, "Static Database", "S3", "Stores static content")
+    ContainerDb(userDatabase, "User Database", "PostgreSQL", "Stores user data")
+    ContainerDb(deviceDatabase, "Device Database", "PostgreSQL", "Stores device data and telemetry")
+    ContainerDb(productsDatabase, "Products Database", "PostgreSQL", "Stores products and payments data")
+}
+System_Ext(PaymentSystem, "Payment system", "Bank processing of payments")
+System_Ext(AuthenticationSystem, "Authentication system", "Authenticate users")
+
+Rel(user, webApp, "Opens Warmhouse website via browser", "HTTPS")
+Rel(user, frontend, "Interacts with the system in browser", "HTTPS")
+Rel(user, AuthenticationSystem, "Sign in/up to the system", "HTTPS")
+Rel(user, PaymentSystem, "Makes payments in bank website", "HTTPS")
+
+Rel(admin, apiGateway, "Manages system via API", "HTTPS/REST API")
+
+Rel(webApp, frontend, "Delivers static content and frontend", "HTTPS")
+Rel(webApp, staticDatabase, "Retrieves static content", "S3 API")
+
+Rel(frontend, AuthenticationSystem, "Redirects to authentication system for sign in/up", "HTTPS/OAuth")
+Rel(frontend, apiGateway, "Makes API calls", "REST API/JSON")
+
+Rel(apiGateway, AuthenticationSystem, "Validates tokens", "HTTPS")
+Rel(apiGateway, userService, "Routes user requests", "HTTP/gRPC")
+Rel(apiGateway, deviceService, "Routes device requests", "HTTP/gRPC")
+Rel(apiGateway, productsService, "Routes product requests", "HTTP/gRPC")
+
+Rel(userService, userDatabase, "Reads from and writes to", "SQL/TCP")
+Rel(userService, AuthenticationSystem, "Validates user credentials", "HTTPS")
+
+Rel(deviceService, deviceDatabase, "Reads from and writes to", "SQL/TCP")
+
+Rel(productsService, productsDatabase, "Reads from and writes to", "SQL/TCP")
+Rel(productsService, PaymentSystem, "Processes payments", "HTTPS/API")
+
+@enduml
+

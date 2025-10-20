@@ -1,0 +1,65 @@
+@startuml Warmhouse_Code_TemperatureService
+title Warmhouse Temperature Service Code Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Component(sensorHandler, "Sensor Handler", "Golang struct", "Handles HTTP requests for sensor operations")
+
+Container_Boundary(temperatureService, "Temperature Service") {
+    Component(temperatureServiceStruct, "TemperatureService", "Golang struct", "Main service struct with BaseURL and HTTPClient")
+    Component(getTemperature, "GetTemperature()", "Method", "Fetches temperature data by location from External API")
+    Component(getTemperatureByID, "GetTemperatureByID()", "Method", "Fetches temperature data by sensor ID from External API")
+    Component(httpClient, "HTTPClient", "http.Client", "HTTP client with 10s timeout")
+}
+
+Component(temperatureResponse, "TemperatureResponse", "Golang struct", "Response model with value, unit, timestamp, location, status")
+System_Ext(temperatureAPI, "Temperature API", "External API that collects data from physical sensors")
+
+Rel(sensorHandler, getTemperature, "Calls (in-process)", "method call")
+Rel(sensorHandler, getTemperatureByID, "Calls (in-process)", "method call")
+
+Rel(getTemperature, httpClient, "Uses", "")
+Rel(getTemperatureByID, httpClient, "Uses", "")
+
+Rel(httpClient, temperatureAPI, "GET /temperature?location={loc}", "HTTPS")
+Rel(httpClient, temperatureAPI, "GET /temperature/{id}", "HTTPS")
+
+Rel(getTemperature, temperatureResponse, "Decodes JSON to", "")
+Rel(getTemperatureByID, temperatureResponse, "Decodes JSON to", "")
+
+Rel(temperatureResponse, sensorHandler, "Returns", "")
+
+note right of temperatureServiceStruct
+  **Fields:**
+  - BaseURL: string
+  - HTTPClient: *http.Client
+  
+  **Constructor:**
+  - NewTemperatureService(baseURL)
+  
+  **Pattern:** HTTP Client для внешнего API
+end note
+
+note right of temperatureResponse
+  **Fields:**
+  - Value: float64
+  - Unit: string
+  - Timestamp: time.Time
+  - Location: string
+  - Status: string
+  - SensorID: string
+  - SensorType: string
+  - Description: string
+end note
+
+note bottom of temperatureAPI
+  Физические датчики температуры
+  отправляют данные в этот API,
+  а Device Service получает их
+  через HTTP запросы
+end note
+
+@enduml
+

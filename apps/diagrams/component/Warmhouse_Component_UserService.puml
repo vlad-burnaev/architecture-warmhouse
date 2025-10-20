@@ -1,0 +1,46 @@
+@startuml Warmhouse_Component_UserService
+title Warmhouse User Service Component Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Container(apiGateway, "API Gateway", "Golang", "Single entry point for all backend services")
+Container_Boundary(userService, "User Service") {
+    Component(userHandler, "User Handler", "Golang", "Handles HTTP requests for user operations (CRUD)")
+    Component(authHandler, "Auth Handler", "Golang", "Handles authentication and authorization requests")
+    Component(roleHandler, "Role Handler", "Golang", "Handles role and permission management")
+    Component(authService, "Auth Service", "Golang", "Business logic for authentication and token validation")
+    Component(roleService, "Role Service", "Golang", "Business logic for RBAC (Role-Based Access Control)")
+    Component(userValidator, "User Validator", "Golang", "Validates user data and business rules")
+    Component(userRepository, "User Repository", "Golang", "Data access layer for users")
+    Component(roleRepository, "Role Repository", "Golang", "Data access layer for roles and permissions")
+}
+ContainerDb(userDatabase, "User Database", "PostgreSQL", "Stores user data, roles, and permissions")
+System_Ext(authenticationSystem, "Authentication System", "External OAuth provider (Google, GitHub, etc.)")
+
+Rel(apiGateway, userHandler, "Routes user requests", "HTTP/JSON")
+Rel(apiGateway, authHandler, "Routes auth requests", "HTTP/JSON")
+Rel(apiGateway, roleHandler, "Routes role/permission requests", "HTTP/JSON")
+
+Rel(userHandler, userValidator, "Validates user data", "")
+Rel(userHandler, userRepository, "CRUD operations", "")
+Rel(userHandler, roleService, "Checks user permissions", "")
+
+Rel(authHandler, authService, "Processes authentication", "")
+Rel(authHandler, authenticationSystem, "Redirects for OAuth", "HTTPS/OAuth")
+
+Rel(authService, authenticationSystem, "Validates OAuth tokens", "HTTPS")
+Rel(authService, userRepository, "Gets user by OAuth ID", "")
+
+Rel(roleHandler, roleService, "Manages roles", "")
+Rel(roleHandler, userValidator, "Validates role data", "")
+
+Rel(roleService, roleRepository, "CRUD operations", "")
+Rel(roleService, userRepository, "Assigns roles to users", "")
+
+Rel(userRepository, userDatabase, "Reads/Writes user data", "SQL/TCP")
+Rel(roleRepository, userDatabase, "Reads/Writes roles and permissions", "SQL/TCP")
+
+@enduml
+

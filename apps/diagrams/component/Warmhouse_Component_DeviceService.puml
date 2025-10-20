@@ -1,0 +1,38 @@
+@startuml Warmhouse_Component_DeviceService
+title Warmhouse Device Service Component Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Container(apiGateway, "API Gateway", "Golang", "Single entry point for all backend services")
+Container_Boundary(deviceService, "Device Service") {
+    Component(sensorHandler, "Sensor Handler", "Golang", "Handles HTTP requests for sensor operations (CRUD)")
+    Component(telemetryHandler, "Telemetry Handler", "Golang", "Handles device telemetry data collection")
+    Component(temperatureService, "Temperature Service", "Golang", "Fetches temperature data from external API")
+    Component(deviceValidator, "Device Validator", "Golang", "Validates device data and business rules")
+    Component(sensorRepository, "Sensor Repository", "Golang", "Data access layer for sensors")
+    Component(telemetryRepository, "Telemetry Repository", "Golang", "Data access layer for telemetry data")
+}
+ContainerDb(deviceDatabase, "Device Database", "PostgreSQL", "Stores device data and telemetry")
+System_Ext(temperatureAPI, "Temperature API", "External API providing real-time temperature data from physical sensors")
+
+Rel(temperatureAPI, temperatureService, "Provides sensor readings", "HTTPS/JSON")
+
+Rel(apiGateway, sensorHandler, "Routes sensor requests", "HTTP/JSON")
+Rel(apiGateway, telemetryHandler, "Routes telemetry requests", "HTTP/JSON")
+
+Rel(sensorHandler, deviceValidator, "Validates sensor data", "")
+Rel(sensorHandler, temperatureService, "Gets temperature data", "method call")
+Rel(sensorHandler, sensorRepository, "CRUD operations", "")
+
+Rel(telemetryHandler, deviceValidator, "Validates telemetry data", "")
+Rel(telemetryHandler, telemetryRepository, "Stores telemetry", "")
+
+Rel(temperatureService, temperatureAPI, "Fetches temperature readings", "HTTPS/JSON")
+
+Rel(sensorRepository, deviceDatabase, "Reads/Writes sensor data", "SQL/TCP")
+Rel(telemetryRepository, deviceDatabase, "Writes telemetry data", "SQL/TCP")
+
+@enduml
+

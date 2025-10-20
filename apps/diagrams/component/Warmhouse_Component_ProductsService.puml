@@ -1,0 +1,51 @@
+@startuml Warmhouse_Component_ProductsService
+title Warmhouse Products Service Component Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Container(apiGateway, "API Gateway", "Golang", "Single entry point for all backend services")
+Container_Boundary(productsService, "Products Service") {
+    Component(productHandler, "Product Handler", "Golang", "Handles HTTP requests for product operations (CRUD)")
+    Component(serviceHandler, "Service Handler", "Golang", "Handles service/subscription management")
+    Component(pricingHandler, "Pricing Handler", "Golang", "Handles pricing and discount logic")
+    Component(paymentHandler, "Payment Handler", "Golang", "Handles payment processing")
+    Component(paymentService, "Payment Service", "Golang", "Business logic for payment processing")
+    Component(productService, "Product Service", "Golang", "Business logic for product management")
+    Component(productValidator, "Product Validator", "Golang", "Validates product data and business rules")
+    Component(productRepository, "Product Repository", "Golang", "Data access layer for products and services")
+    Component(orderRepository, "Order Repository", "Golang", "Data access layer for orders and payments")
+}
+ContainerDb(productsDatabase, "Products Database", "PostgreSQL", "Stores products, services, prices, and payment data")
+System_Ext(paymentSystem, "Payment System", "External payment provider (Stripe, PayPal, Bank)")
+
+Rel(apiGateway, productHandler, "Routes product requests", "HTTP/JSON")
+Rel(apiGateway, serviceHandler, "Routes service requests", "HTTP/JSON")
+Rel(apiGateway, pricingHandler, "Routes pricing requests", "HTTP/JSON")
+Rel(apiGateway, paymentHandler, "Routes payment requests", "HTTP/JSON")
+
+Rel(productHandler, productValidator, "Validates product data", "")
+Rel(productHandler, productService, "Manages products", "")
+Rel(productService, productRepository, "CRUD operations", "")
+
+Rel(serviceHandler, productValidator, "Validates service data", "")
+Rel(serviceHandler, productService, "Manages services", "")
+
+Rel(pricingHandler, productService, "Gets pricing info", "")
+Rel(pricingHandler, productRepository, "Gets prices", "")
+
+Rel(paymentHandler, paymentService, "Processes payment", "")
+Rel(paymentHandler, productRepository, "Gets product info", "")
+
+Rel(paymentService, paymentSystem, "Initiates payment", "HTTPS/API")
+Rel(paymentService, orderRepository, "Creates order", "")
+Rel(paymentService, orderRepository, "Updates payment status", "")
+
+Rel(paymentSystem, paymentService, "Sends payment webhook", "HTTPS/Webhook")
+
+Rel(productRepository, productsDatabase, "Reads/Writes products and prices", "SQL/TCP")
+Rel(orderRepository, productsDatabase, "Reads/Writes orders and payments", "SQL/TCP")
+
+@enduml
+
