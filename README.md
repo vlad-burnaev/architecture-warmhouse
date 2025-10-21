@@ -108,11 +108,20 @@ Warmhouse - система управления умным домом. Сист�
 
 ### 1. Тип API
 
-Укажите, какой тип API вы будете использовать для взаимодействия микросервисов. Объясните своё решение.
+Для взаимодействия с клиентами и между микросервисами используется REST API (HTTP/JSON)
+
+Преимущества:
+1. Поддерживается всеми браузерами и клиентами.
+2. Можно тестировать через curl, Postman, браузер.
+3. JSON удобен для чтения людьми.
+4. HTTP кеш на уровне браузера и CDN.
+5. Swagger/OpenAPI стандарты для документирования API.
 
 ### 2. Документация API
 
-Здесь приложите ссылки на документацию API для микросервисов, которые вы спроектировали в первой части проектной работы. Для документирования используйте Swagger/OpenAPI или AsyncAPI.
+- [Device Service OpenAPI](./docs/api/device-service-openapi.yaml)
+- [User Service OpenAPI](./docs/api/user-service-openapi.yaml)
+- [Products Service OpenAPI](./docs/api/products-service-openapi.yaml)
 
 # Задание 5. Работа с docker и docker-compose
 
