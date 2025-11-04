@@ -5,18 +5,34 @@ top to bottom direction
 
 !includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Context.puml
 
-Person(user, "User", "User of the system, who uses the system to manage and monitor devices in the home")
-Person(admin, "Administrator", "Administrator of the system")
-System(WarmhouseSystem, "Warmhouse system", "Allows users to manage and monitor their home devices")
-System_Ext(PaymentSystem, "Payment system", "Bank processing of payments")
-System_Ext(AuthenticationSystem, "Authentication system", "Authenticate users")
+' Actors
+Person(user, "User", "Homeowner or family member who manages and monitors smart home devices")
+Person(admin, "Administrator", "System administrator who manages the platform")
 
-Rel(user, WarmhouseSystem, "Controls devices in the home")
-Rel(user, AuthenticationSystem, "Sign in/up to the system")
-Rel(admin,WarmhouseSystem, "Manages the system")
-Rel(user, PaymentSystem, "Makes payments")
-Rel(WarmhouseSystem, PaymentSystem, "Requests payment page and controls status of the payment")
-Rel(WarmhouseSystem, AuthenticationSystem, "Authenticates users")
+' Core System with Internal Authentication
+System(WarmhouseSystem, "Warmhouse System", "Smart home management platform with device control, telemetry, automation, user management (including authentication), and support")
+
+' External Systems
+System_Ext(IoTDevices, "IoT Devices", "Smart home devices: temperature sensors, thermostats, heating controllers, and other connected devices")
+System_Ext(PaymentSystem, "Payment System", "External payment gateway for subscription processing")
+System_Ext(WeatherService, "Weather Service", "External weather data provider for intelligent automation scenarios")
+System_Ext(NotificationService, "Notification Service", "Email, SMS, and push notification delivery service")
+
+' Relationships - User
+Rel(user, WarmhouseSystem, "Authenticates, manages devices, views telemetry, creates automation scenarios", "HTTPS/JSON")
+Rel(user, PaymentSystem, "Makes subscription payments", "HTTPS")
+
+' Relationships - Admin
+Rel(admin, WarmhouseSystem, "Manages users, monitors system health, handles support tickets", "HTTPS/JSON")
+
+' Relationships - System to External
+Rel(WarmhouseSystem, IoTDevices, "Receives telemetry data, sends control commands", "MQTT/WebSocket (async)")
+Rel(WarmhouseSystem, PaymentSystem, "Verifies subscription status, processes payments", "HTTPS/REST")
+Rel(WarmhouseSystem, WeatherService, "Fetches weather forecasts for automation", "HTTPS/REST")
+Rel(WarmhouseSystem, NotificationService, "Sends alerts and notifications to users", "HTTPS/REST")
+
+' Reverse relationships
+Rel(IoTDevices, WarmhouseSystem, "Pushes real-time sensor data, reports device status", "MQTT (async)")
 
 @enduml
 

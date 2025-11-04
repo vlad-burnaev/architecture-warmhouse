@@ -1,50 +1,116 @@
 @startuml Warmhouse_Containers
-title Warmhouse Containers Diagram
+title Warmhouse Container Diagram
 
 !includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Container.puml
 
-Person(user, "User", "User of the system, who uses the system to manage and monitor devices in the home")
-Person(admin, "Administrator", "Administrator of the system")
-System_Boundary(WarmhouseSystem, "Warmhouse system") {
-    Container(webApp, "WEB Application", "nginx", "Provides static content and frontend")
-    Container(frontend, "Frontend application", "React", "Allows users to manage and monitor their home devices via browser")
-    Container(apiGateway, "API Gateway", "Golang", "Single entry point for all backend services, handles routing, authentication, rate limiting")
-    Container(userService, "User Service", "Golang", "Roles/permissions checking and management")
-    Container(deviceService, "Device Service", "Golang", "Device management and telemetry")
-    Container(productsService, "Products Service", "Golang", "Products management and payments")
-    ContainerDb(staticDatabase, "Static Database", "S3", "Stores static content")
-    ContainerDb(userDatabase, "User Database", "PostgreSQL", "Stores user data")
-    ContainerDb(deviceDatabase, "Device Database", "PostgreSQL", "Stores device data and telemetry")
-    ContainerDb(productsDatabase, "Products Database", "PostgreSQL", "Stores products and payments data")
+' Actors
+Person(user, "User", "Homeowner or family member")
+Person(admin, "Administrator", "System administraчtor")
+
+' External Systems
+System_Ext(IoTDevices, "IoT Devices", "Smart home devices: sensors, thermostats, controllers")
+System_Ext(PaymentSystem, "Payment System", "External payment gateway")
+System_Ext(WeatherService, "Weather Service", "Weather data provider")
+System_Ext(NotificationService, "Notification Service", "Email/SMS/Push notifications")
+System_Ext(IssueTrackingSystem, "Issue Tracking System", "External task tracker (Jira)")
+
+System_Boundary(WarmhouseSystem, "Warmhouse System") {
+    ' Frontend Layer
+    Container(webApp, "Web Server", "Nginx", "Serves static content and SPA")
+    Container(frontend, "Frontend Application", "React/TypeScript", "Web UI for managing devices, viewing telemetry, creating automation scenarios")
+    
+    ' API Layer
+    Container(apiGateway, "API Gateway", "Golang/Kong", "Single entry point, routing, rate limiting, JWT validation")
+    
+    ' Microservices - Domain Services
+    Container(authService, "Auth Service", "Golang", "User authentication, JWT token management, session handling")
+    Container(userService, "User Service", "Golang", "User profiles, roles, permissions, access control")
+    Container(deviceService, "Device Service", "Golang", "Device registration, configuration, control commands")
+    Container(telemetryService, "Telemetry Service", "Golang", "Collects and processes sensor data, stores time-series data")
+    Container(automationService, "Automation Service", "Golang", "Manages automation scenarios, triggers, rules, schedules")
+    Container(supportIntegrationService, "Support Integration Service", "Golang", "Adapter for external issue tracking system, handles tickets and diagnostics")
+    Container(productsService, "Products Service", "Golang", "Product catalog, subscriptions, payment processing")
+    
+    ' Async Communication Layer
+    Container(mqttBroker, "MQTT Broker", "EMQX", "Handles real-time communication with IoT devices")
+    Container(messageQueue, "Message Queue", "RabbitMQ", "Async event bus for inter-service communication")
+    
+    ' Data Layer
+    ContainerDb(staticStorage, "Static Storage", "S3", "Stores static assets")
+    ContainerDb(userDB, "User Database", "PostgreSQL", "User accounts, roles, permissions")
+    ContainerDb(deviceDB, "Device Database", "PostgreSQL", "Device metadata, configurations")
+    ContainerDb(telemetryDB, "Telemetry Database", "TimescaleDB", "Time-series sensor data")
+    ContainerDb(automationDB, "Automation Database", "PostgreSQL", "Scenarios, rules, schedules")
+    ContainerDb(productsDB, "Products Database", "PostgreSQL", "Products, subscriptions, payments")
 }
-System_Ext(PaymentSystem, "Payment system", "Bank processing of payments")
-System_Ext(AuthenticationSystem, "Authentication system", "Authenticate users")
 
-Rel(user, webApp, "Opens Warmhouse website via browser", "HTTPS")
-Rel(user, frontend, "Interacts with the system in browser", "HTTPS")
-Rel(user, AuthenticationSystem, "Sign in/up to the system", "HTTPS")
-Rel(user, PaymentSystem, "Makes payments in bank website", "HTTPS")
+' User to Frontend
+Rel(user, webApp, "Opens web app", "HTTPS")
+Rel(user, frontend, "Manages devices, views data", "HTTPS")
+Rel(user, PaymentSystem, "Makes payments", "HTTPS")
 
-Rel(admin, apiGateway, "Manages system via API", "HTTPS/REST API")
+' Admin
+Rel(admin, apiGateway, "Manages system", "HTTPS/REST")
 
-Rel(webApp, frontend, "Delivers static content and frontend", "HTTPS")
-Rel(webApp, staticDatabase, "Retrieves static content", "S3 API")
+' Frontend Layer
+Rel(webApp, frontend, "Serves SPA", "HTTPS")
+Rel(webApp, staticStorage, "Retrieves static assets", "S3 API")
+Rel(frontend, apiGateway, "API calls", "HTTPS/REST/JSON")
 
-Rel(frontend, AuthenticationSystem, "Redirects to authentication system for sign in/up", "HTTPS/OAuth")
-Rel(frontend, apiGateway, "Makes API calls", "REST API/JSON")
+' API Gateway to Services
+Rel(apiGateway, authService, "Auth requests", "HTTP/gRPC")
+Rel(apiGateway, userService, "User requests", "HTTP/gRPC")
+Rel(apiGateway, deviceService, "Device requests", "HTTP/gRPC")
+Rel(apiGateway, telemetryService, "Telemetry queries", "HTTP/gRPC")
+Rel(apiGateway, automationService, "Automation requests", "HTTP/gRPC")
+Rel(apiGateway, supportIntegrationService, "Support requests", "HTTP/gRPC")
+Rel(apiGateway, productsService, "Product requests", "HTTP/gRPC")
 
-Rel(apiGateway, AuthenticationSystem, "Validates tokens", "HTTPS")
-Rel(apiGateway, userService, "Routes user requests", "HTTP/gRPC")
-Rel(apiGateway, deviceService, "Routes device requests", "HTTP/gRPC")
-Rel(apiGateway, productsService, "Routes product requests", "HTTP/gRPC")
+' Auth Service
+Rel(authService, userDB, "Validates credentials", "SQL/TCP")
 
-Rel(userService, userDatabase, "Reads from and writes to", "SQL/TCP")
-Rel(userService, AuthenticationSystem, "Validates user credentials", "HTTPS")
+' User Service
+Rel(userService, userDB, "CRUD operations", "SQL/TCP")
+Rel(userService, messageQueue, "Publishes user events", "RabbitMQ")
 
-Rel(deviceService, deviceDatabase, "Reads from and writes to", "SQL/TCP")
+' Device Service
+Rel(deviceService, deviceDB, "CRUD operations", "SQL/TCP")
+Rel(deviceService, mqttBroker, "Sends control commands", "MQTT")
+Rel(deviceService, messageQueue, "Publishes device events", "RabbitMQ")
 
-Rel(productsService, productsDatabase, "Reads from and writes to", "SQL/TCP")
-Rel(productsService, PaymentSystem, "Processes payments", "HTTPS/API")
+' Telemetry Service
+Rel(telemetryService, telemetryDB, "Writes time-series data", "SQL/TCP")
+Rel(telemetryService, messageQueue, "Subscribes to telemetry events", "RabbitMQ")
+Rel(telemetryService, supportIntegrationService, "Creates tickets on critical values", "HTTP/gRPC")
+
+' Automation Service
+Rel(automationService, automationDB, "CRUD operations", "SQL/TCP")
+Rel(automationService, messageQueue, "Subscribes to trigger events", "RabbitMQ")
+Rel(automationService, deviceService, "Executes device actions", "HTTP/gRPC")
+Rel(automationService, WeatherService, "Fetches weather data", "HTTPS/REST")
+
+' Support Integration Service
+Rel(supportIntegrationService, IssueTrackingSystem, "Creates/updates tickets, fetches ticket status", "HTTPS/REST API")
+Rel(supportIntegrationService, NotificationService, "Sends notifications about tickets", "HTTPS/REST")
+Rel(IssueTrackingSystem, supportIntegrationService, "Webhook notifications on ticket updates", "HTTPS/Webhook")
+
+' Products Service
+Rel(productsService, productsDB, "CRUD operations", "SQL/TCP")
+Rel(productsService, PaymentSystem, "Processes payments", "HTTPS/REST")
+
+' IoT Devices to System (Async)
+Rel(IoTDevices, mqttBroker, "Publishes telemetry data", "MQTT")
+Rel(mqttBroker, messageQueue, "Forwards telemetry", "RabbitMQ")
+Rel(mqttBroker, IoTDevices, "Sends control commands", "MQTT")
+
+' Message Queue to Services
+Rel(messageQueue, telemetryService, "Telemetry events", "RabbitMQ")
+Rel(messageQueue, automationService, "Trigger events", "RabbitMQ")
+
+' Notification flow
+Rel(automationService, NotificationService, "Sends alerts", "HTTPS/REST")
+Rel(automationService, supportIntegrationService, "Creates tickets on automation errors", "HTTP/gRPC")
+Rel(deviceService, supportIntegrationService, "Creates tickets on device failures", "HTTP/gRPC")
 
 @enduml
 
