@@ -1,0 +1,319 @@
+asyncapi: '2.6.0'
+info:
+  title: Warmhouse MQTT API
+  version: '1.0.0'
+  description: |
+    MQTT API для взаимодействия IoT устройств с системой Warmhouse.
+    Устройства публикуют телеметрию и получают команды управления через MQTT broker.
+  contact:
+    name: Warmhouse API Support
+    email: support@warmhouse.com
+
+servers:
+  production:
+    url: mqtt://mqtt.warmhouse.com:1883
+    protocol: mqtt
+    description: Production MQTT broker (EMQX)
+    security:
+      - mqttAuth: []
+  
+  production-secure:
+    url: mqtts://mqtt.warmhouse.com:8883
+    protocol: mqtts
+    description: Production MQTT broker with TLS
+    security:
+      - mqttAuth: []
+
+defaultContentType: application/json
+
+channels:
+  'warmhouse/{homeId}/devices/{deviceId}/telemetry':
+    description: Канал для публикации телеметрических данных с устройств
+    parameters:
+      homeId:
+        description: Уникальный идентификатор дома
+        schema:
+          type: string
+          example: "home-12345"
+      deviceId:
+        description: Уникальный идентификатор устройства
+        schema:
+          type: string
+          example: "sensor-temperature-001"
+    
+    publish:
+      summary: Устройство публикует телеметрию
+      operationId: publishTelemetry
+      message:
+        $ref: '#/components/messages/TelemetryMessage'
+  
+  'warmhouse/{homeId}/devices/{deviceId}/command':
+    description: Канал для получения команд устройствами
+    parameters:
+      homeId:
+        description: Уникальный идентификатор дома
+        schema:
+          type: string
+      deviceId:
+        description: Уникальный идентификатор устройства
+        schema:
+          type: string
+    
+    subscribe:
+      summary: Устройство получает команды управления
+      operationId: receiveCommand
+      message:
+        oneOf:
+          - $ref: '#/components/messages/TurnOnCommand'
+          - $ref: '#/components/messages/TurnOffCommand'
+          - $ref: '#/components/messages/SetTemperatureCommand'
+          - $ref: '#/components/messages/UpdateConfigCommand'
+  
+  'warmhouse/{homeId}/devices/{deviceId}/status':
+    description: Канал для публикации статуса устройства (online/offline)
+    parameters:
+      homeId:
+        description: Уникальный идентификатор дома
+        schema:
+          type: string
+      deviceId:
+        description: Уникальный идентификатор устройства
+        schema:
+          type: string
+    
+    publish:
+      summary: Устройство публикует свой статус
+      operationId: publishStatus
+      message:
+        $ref: '#/components/messages/StatusMessage'
+
+components:
+  messages:
+    TelemetryMessage:
+      name: TelemetryMessage
+      title: Телеметрические данные
+      summary: Данные с датчиков устройства
+      contentType: application/json
+      traits:
+        - $ref: '#/components/messageTraits/commonHeaders'
+      payload:
+        $ref: '#/components/schemas/TelemetryPayload'
+    
+    TurnOnCommand:
+      name: TurnOnCommand
+      title: Команда включения
+      summary: Включить устройство
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TurnOnCommandPayload'
+    
+    TurnOffCommand:
+      name: TurnOffCommand
+      title: Команда выключения
+      summary: Выключить устройство
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TurnOffCommandPayload'
+    
+    SetTemperatureCommand:
+      name: SetTemperatureCommand
+      title: Команда установки температуры
+      summary: Установить желаемую температуру
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/SetTemperaturePayload'
+    
+    UpdateConfigCommand:
+      name: UpdateConfigCommand
+      title: Команда обновления конфигурации
+      summary: Обновить конфигурацию устройства
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UpdateConfigPayload'
+    
+    StatusMessage:
+      name: StatusMessage
+      title: Статус устройства
+      summary: Информация о текущем статусе устройства
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/StatusPayload'
+
+  schemas:
+    TelemetryPayload:
+      type: object
+      required:
+        - device_id
+        - timestamp
+        - measurements
+      properties:
+        device_id:
+          type: string
+          description: Идентификатор устройства
+          example: "sensor-temperature-001"
+        device_type:
+          type: string
+          description: Тип устройства
+          enum: [temperature_sensor, thermostat, humidity_sensor, heating_controller]
+          example: "temperature_sensor"
+        timestamp:
+          type: string
+          format: date-time
+          description: Временная метка измерения
+          example: "2025-11-04T10:30:00Z"
+        measurements:
+          type: object
+          description: Измеренные значения
+          properties:
+            temperature:
+              type: number
+              format: float
+              description: Температура в градусах Цельсия
+              example: 22.5
+            humidity:
+              type: number
+              format: float
+              description: Влажность в процентах
+              example: 45.0
+            battery_level:
+              type: integer
+              description: Уровень заряда батареи в процентах
+              example: 85
+        location:
+          type: string
+          description: Локация устройства (комната)
+          example: "Living Room"
+    
+    TurnOnCommandPayload:
+      type: object
+      required:
+        - command
+        - timestamp
+      properties:
+        command:
+          type: string
+          const: "turn_on"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:30:00Z"
+        correlation_id:
+          type: string
+          description: ID для отслеживания выполнения команды
+          example: "cmd-12345"
+    
+    TurnOffCommandPayload:
+      type: object
+      required:
+        - command
+        - timestamp
+      properties:
+        command:
+          type: string
+          const: "turn_off"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:30:00Z"
+        correlation_id:
+          type: string
+          example: "cmd-12346"
+    
+    SetTemperaturePayload:
+      type: object
+      required:
+        - command
+        - target_temperature
+        - timestamp
+      properties:
+        command:
+          type: string
+          const: "set_temperature"
+        target_temperature:
+          type: number
+          format: float
+          description: Желаемая температура в градусах Цельсия
+          example: 23.0
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:30:00Z"
+        correlation_id:
+          type: string
+          example: "cmd-12347"
+    
+    UpdateConfigPayload:
+      type: object
+      required:
+        - command
+        - config
+        - timestamp
+      properties:
+        command:
+          type: string
+          const: "update_config"
+        config:
+          type: object
+          description: Параметры конфигурации
+          properties:
+            reporting_interval:
+              type: integer
+              description: Интервал отправки данных в секундах
+              example: 60
+            threshold_temperature:
+              type: number
+              format: float
+              description: Пороговая температура для уведомлений
+              example: 25.0
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:30:00Z"
+        correlation_id:
+          type: string
+          example: "cmd-12348"
+    
+    StatusPayload:
+      type: object
+      required:
+        - device_id
+        - status
+        - timestamp
+      properties:
+        device_id:
+          type: string
+          example: "sensor-temperature-001"
+        status:
+          type: string
+          enum: [online, offline]
+          example: "online"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:30:00Z"
+        last_seen:
+          type: string
+          format: date-time
+          description: Время последней активности устройства
+          example: "2025-11-04T10:29:55Z"
+        uptime:
+          type: integer
+          description: Время работы устройства в секундах
+          example: 86400
+
+  messageTraits:
+    commonHeaders:
+      headers:
+        type: object
+        properties:
+          qos:
+            type: integer
+            enum: [0, 1, 2]
+            description: MQTT Quality of Service level
+            default: 1
+
+  securitySchemes:
+    mqttAuth:
+      type: userPassword
+      description: MQTT authentication using username and password
+

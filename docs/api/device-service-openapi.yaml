@@ -1,0 +1,501 @@
+openapi: 3.0.3
+info:
+  title: Warmhouse Device Service API
+  description: API для управления устройствами и датчиками умного дома
+  version: 1.0.0
+  contact:
+    name: Warmhouse Team
+    email: support@warmhouse.io
+
+servers:
+  - url: http://localhost:8082/api/v1
+    description: Development server
+  - url: https://api.warmhouse.io/device/v1
+    description: Production server
+
+tags:
+  - name: Sensors
+    description: Управление датчиками
+  - name: Telemetry
+    description: Телеметрия и история данных
+
+paths:
+  /sensors:
+    get:
+      tags:
+        - Sensors
+      summary: Получить список датчиков
+      description: Возвращает список всех датчиков пользователя с пагинацией и фильтрацией
+      operationId: listSensors
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [temperature, light, audio, motion, humidity]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, error, maintenance]
+        - name: location
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Sensor'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags:
+        - Sensors
+      summary: Создать датчик
+      description: Создает новый датчик для пользователя
+      operationId: createSensor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorCreate'
+      responses:
+        '201':
+          description: Датчик создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /sensors/{id}:
+    get:
+      tags:
+        - Sensors
+      summary: Получить датчик по ID
+      operationId: getSensor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+    put:
+      tags:
+        - Sensors
+      summary: Обновить датчик
+      operationId: updateSensor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorUpdate'
+      responses:
+        '200':
+          description: Датчик обновлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags:
+        - Sensors
+      summary: Удалить датчик
+      operationId: deleteSensor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Датчик удален
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /sensors/{id}/value:
+    patch:
+      tags:
+        - Sensors
+      summary: Обновить показание датчика
+      operationId: updateSensorValue
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - value
+                - status
+              properties:
+                value:
+                  type: number
+                  format: float
+                status:
+                  type: string
+                  enum: [active, inactive, error, maintenance]
+      responses:
+        '200':
+          description: Показание обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+
+  /sensors/temperature/{location}:
+    get:
+      tags:
+        - Sensors
+      summary: Получить температуру по локации
+      operationId: getTemperatureByLocation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: location
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Температура получена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemperatureReading'
+
+  /telemetry:
+    get:
+      tags:
+        - Telemetry
+      summary: Получить историю телеметрии
+      operationId: listTelemetry
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sensor_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Telemetry'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /telemetry/sensor/{sensorId}:
+    get:
+      tags:
+        - Telemetry
+      summary: История по конкретному датчику
+      operationId: getSensorTelemetry
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sensorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: История получена
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Telemetry'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Sensor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Living Room Sensor"
+        type:
+          type: string
+          enum: [temperature, light, audio, motion, humidity]
+        location:
+          type: string
+          example: "Living Room"
+        value:
+          type: number
+          format: float
+          example: 22.5
+        unit:
+          type: string
+          example: "°C"
+        status:
+          type: string
+          enum: [active, inactive, error, maintenance]
+        last_updated:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    SensorCreate:
+      type: object
+      required:
+        - name
+        - type
+        - location
+        - unit
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          enum: [temperature, light, audio, motion, humidity]
+        location:
+          type: string
+          minLength: 1
+          maxLength: 100
+        unit:
+          type: string
+
+    SensorUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [temperature, light, audio, motion, humidity]
+        location:
+          type: string
+        unit:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, error, maintenance]
+
+    Telemetry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sensor_id:
+          type: string
+          format: uuid
+        value:
+          type: number
+          format: float
+        unit:
+          type: string
+        status:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    TemperatureReading:
+      type: object
+      properties:
+        location:
+          type: string
+        value:
+          type: number
+          format: float
+        unit:
+          type: string
+        status:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          example: "SENSOR_NOT_FOUND"
+        message:
+          type: string
+          example: "Sensor with ID 123 not found"
+        details:
+          type: object
+
+  responses:
+    BadRequestError:
+      description: Невалидные данные запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    UnauthorizedError:
+      description: Не авторизован
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFoundError:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    InternalError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+

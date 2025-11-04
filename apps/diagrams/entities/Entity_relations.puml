@@ -1,0 +1,137 @@
+@startuml Warmhouse_Entities_ER
+title Warmhouse Entities ER Diagram
+
+top to bottom direction
+
+' User Management Domain - пример описания сущностей
+
+entity "User" as user {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR(255) <<unique>>
+  * username : VARCHAR(100) <<unique>>
+  * password_hash : VARCHAR(255)
+  * first_name : VARCHAR(100)
+  * last_name : VARCHAR(100)
+  phone : VARCHAR(20)
+  * status : ENUM('active', 'inactive', 'blocked')
+  * email_verified : BOOLEAN
+  oauth_provider : VARCHAR(50)
+  oauth_id : VARCHAR(255)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+  last_login_at : TIMESTAMP
+}
+
+entity "Role" as role {
+  * id : UUID <<PK>>
+  --
+  * name : VARCHAR(50) <<unique>>
+  * description : TEXT
+  * is_system : BOOLEAN
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "Permission" as permission {
+  * id : UUID <<PK>>
+  --
+  * name : VARCHAR(100) <<unique>>
+  * resource : VARCHAR(50)
+  * action : VARCHAR(50)
+  * description : TEXT
+  * created_at : TIMESTAMP
+}
+
+entity "UserRole" as user_role {
+  * id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK>>
+  * role_id : UUID <<FK>>
+  * granted_at : TIMESTAMP
+  * granted_by : UUID <<FK>>
+}
+
+entity "RolePermission" as role_permission {
+  * id : UUID <<PK>>
+  --
+  * role_id : UUID <<FK>>
+  * permission_id : UUID <<FK>>
+  * created_at : TIMESTAMP
+}
+
+' Relationships (связи между сущностями)
+
+' User - Role (Many-to-Many через UserRole)
+user ||--o{ user_role : "has"
+role ||--o{ user_role : "assigned to"
+user_role }o--|| user : "belongs to"
+user_role }o--|| role : "references"
+
+' Role - Permission (Many-to-Many через RolePermission)
+role ||--o{ role_permission : "has"
+permission ||--o{ role_permission : "granted to"
+role_permission }o--|| role : "belongs to"
+role_permission }o--|| permission : "references"
+
+' UserRole - User (для granted_by)
+user ||--o{ user_role : "grants roles to others"
+
+note right of user
+  **User** - основная сущность пользователя системы
+  
+  Примеры:
+  - id: "550e8400-e29b-41d4-a716-446655440000"
+  - email: "john.doe@example.com"
+  - username: "johndoe"
+  - status: "active"
+  - email_verified: true
+  - oauth_provider: "google" / "github" / null
+  
+  Связи:
+  - Один User может иметь много Role (M:N)
+  - User может назначать роли другим User
+end note
+
+note right of role
+  **Role** - роль пользователя в системе (RBAC)
+  
+  Примеры ролей:
+  - name: "admin" - администратор системы
+  - name: "user" - обычный пользователь
+  - name: "guest" - гостевой доступ
+  - name: "premium_user" - премиум подписка
+  
+  Связи:
+  - Одна Role может быть у многих User (M:N)
+  - Одна Role содержит много Permission (M:N)
+end note
+
+note right of permission
+  **Permission** - конкретное право доступа
+  
+  Примеры:
+  - resource: "sensors", action: "read"
+  - resource: "sensors", action: "write"
+  - resource: "users", action: "manage"
+  - resource: "payments", action: "process"
+  
+  Принцип: resource.action
+  (например: sensors.read, users.manage)
+end note
+
+note bottom of user_role
+  **UserRole** - связь User и Role (M:N)
+  
+  Дополнительные поля:
+  - granted_at: когда назначена роль
+  - granted_by: кто назначил роль
+  
+  Пример:
+  user_id: "550e8400..." (John Doe)
+  role_id: "660f9500..." (admin)
+  granted_by: "770a0600..." (Super Admin)
+  granted_at: "2024-01-15 10:30:00"
+end note
+
+@enduml 

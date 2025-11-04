@@ -1,0 +1,57 @@
+@startuml Warmhouse_Code_SensorHandler
+title Warmhouse Sensor Handler Code Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Component(ginRouter, "Gin Router", "gin.RouterGroup", "HTTP router")
+
+Container_Boundary(sensorHandler, "Sensor Handler") {
+    Component(sensorHandlerStruct, "SensorHandler", "Golang struct", "Main handler struct with DB and TemperatureService")
+    Component(getSensors, "GetSensors()", "Method", "GET /sensors - Returns all sensors")
+    Component(getSensorByID, "GetSensorByID()", "Method", "GET /sensors/:id - Returns sensor by ID")
+    Component(createSensor, "CreateSensor()", "Method", "POST /sensors - Creates new sensor")
+    Component(updateSensor, "UpdateSensor()", "Method", "PUT /sensors/:id - Updates sensor")
+    Component(deleteSensor, "DeleteSensor()", "Method", "DELETE /sensors/:id - Deletes sensor")
+    Component(updateSensorValue, "UpdateSensorValue()", "Method", "PATCH /sensors/:id/value - Updates sensor value")
+    Component(getTemperatureByLocation, "GetTemperatureByLocation()", "Method", "GET /sensors/temperature/:location")
+    Component(registerRoutes, "RegisterRoutes()", "Method", "Registers all routes")
+}
+
+Component(dbLayer, "DB Layer", "db.DB", "Database operations")
+Component(temperatureService, "Temperature Service", "services.TemperatureService", "External API client")
+Component(sensorModel, "Sensor Model", "models.Sensor", "Data model")
+
+Rel(ginRouter, registerRoutes, "Registers routes", "")
+Rel(registerRoutes, getSensors, "Route: GET /sensors", "")
+Rel(registerRoutes, getSensorByID, "Route: GET /sensors/:id", "")
+Rel(registerRoutes, createSensor, "Route: POST /sensors", "")
+Rel(registerRoutes, updateSensor, "Route: PUT /sensors/:id", "")
+Rel(registerRoutes, deleteSensor, "Route: DELETE /sensors/:id", "")
+Rel(registerRoutes, updateSensorValue, "Route: PATCH /sensors/:id/value", "")
+Rel(registerRoutes, getTemperatureByLocation, "Route: GET /sensors/temperature/:location", "")
+
+Rel(getSensors, dbLayer, "GetSensors()", "")
+Rel(getSensors, temperatureService, "GetTemperatureByID()", "")
+Rel(getSensorByID, dbLayer, "GetSensorByID()", "")
+Rel(getSensorByID, temperatureService, "GetTemperatureByID()", "")
+Rel(createSensor, dbLayer, "CreateSensor()", "")
+Rel(updateSensor, dbLayer, "UpdateSensor()", "")
+Rel(deleteSensor, dbLayer, "DeleteSensor()", "")
+Rel(updateSensorValue, dbLayer, "UpdateSensorValue()", "")
+Rel(getTemperatureByLocation, temperatureService, "GetTemperature()", "")
+
+Rel(dbLayer, sensorModel, "Returns", "")
+
+note right of sensorHandlerStruct
+  **Fields:**
+  - DB: *db.DB
+  - TemperatureService: *services.TemperatureService
+  
+  **Constructor:**
+  - NewSensorHandler(db, temperatureService)
+end note
+
+@enduml
+

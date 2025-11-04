@@ -1,0 +1,490 @@
+asyncapi: '2.6.0'
+info:
+  title: Warmhouse Event Bus API
+  version: '1.0.0'
+  description: |
+    Event Bus API для асинхронной межсервисной коммуникации в системе Warmhouse.
+    Используется для распространения событий между микросервисами в event-driven архитектуре.
+  contact:
+    name: Warmhouse API Support
+    email: support@warmhouse.com
+
+servers:
+  production:
+    url: amqp://rabbitmq.warmhouse.com:5672
+    protocol: amqp
+    description: Production RabbitMQ broker
+    security:
+      - amqpAuth: []
+
+defaultContentType: application/json
+
+channels:
+  'warmhouse.events.device':
+    description: События связанные с устройствами
+    subscribe:
+      summary: Подписка на события устройств
+      message:
+        oneOf:
+          - $ref: '#/components/messages/DeviceRegistered'
+          - $ref: '#/components/messages/DeviceStatusChanged'
+    publish:
+      summary: Публикация событий устройств
+      message:
+        oneOf:
+          - $ref: '#/components/messages/DeviceRegistered'
+          - $ref: '#/components/messages/DeviceStatusChanged'
+  
+  'warmhouse.events.telemetry':
+    description: События телеметрии
+    subscribe:
+      summary: Подписка на события телеметрии
+      message:
+        oneOf:
+          - $ref: '#/components/messages/TelemetryReceived'
+          - $ref: '#/components/messages/TelemetryThresholdExceeded'
+    publish:
+      summary: Публикация событий телеметрии
+      message:
+        oneOf:
+          - $ref: '#/components/messages/TelemetryReceived'
+          - $ref: '#/components/messages/TelemetryThresholdExceeded'
+  
+  'warmhouse.events.automation':
+    description: События автоматизации
+    subscribe:
+      summary: Подписка на события автоматизации
+      message:
+        oneOf:
+          - $ref: '#/components/messages/AutomationTriggered'
+          - $ref: '#/components/messages/AutomationCompleted'
+          - $ref: '#/components/messages/AutomationFailed'
+    publish:
+      summary: Публикация событий автоматизации
+      message:
+        oneOf:
+          - $ref: '#/components/messages/AutomationTriggered'
+          - $ref: '#/components/messages/AutomationCompleted'
+          - $ref: '#/components/messages/AutomationFailed'
+  
+  'warmhouse.events.user':
+    description: События пользователей
+    subscribe:
+      summary: Подписка на события пользователей
+      message:
+        oneOf:
+          - $ref: '#/components/messages/UserRegistered'
+          - $ref: '#/components/messages/UserPermissionChanged'
+    publish:
+      summary: Публикация событий пользователей
+      message:
+        oneOf:
+          - $ref: '#/components/messages/UserRegistered'
+          - $ref: '#/components/messages/UserPermissionChanged'
+
+components:
+  messages:
+    DeviceRegistered:
+      name: DeviceRegistered
+      title: Устройство зарегистрировано
+      summary: Новое устройство добавлено в систему
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DeviceRegisteredPayload'
+    
+    DeviceStatusChanged:
+      name: DeviceStatusChanged
+      title: Статус устройства изменен
+      summary: Устройство изменило свой статус (online/offline)
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DeviceStatusChangedPayload'
+    
+    TelemetryReceived:
+      name: TelemetryReceived
+      title: Получена телеметрия
+      summary: Получены новые данные с датчика
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TelemetryReceivedPayload'
+    
+    TelemetryThresholdExceeded:
+      name: TelemetryThresholdExceeded
+      title: Превышен порог телеметрии
+      summary: Значение телеметрии превысило установленный порог
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TelemetryThresholdPayload'
+    
+    AutomationTriggered:
+      name: AutomationTriggered
+      title: Автоматизация запущена
+      summary: Сценарий автоматизации был активирован
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/AutomationTriggeredPayload'
+    
+    AutomationCompleted:
+      name: AutomationCompleted
+      title: Автоматизация завершена
+      summary: Сценарий автоматизации успешно выполнен
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/AutomationCompletedPayload'
+    
+    AutomationFailed:
+      name: AutomationFailed
+      title: Ошибка автоматизации
+      summary: Сценарий автоматизации завершился с ошибкой
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/AutomationFailedPayload'
+    
+    UserRegistered:
+      name: UserRegistered
+      title: Пользователь зарегистрирован
+      summary: Новый пользователь создан в системе
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UserRegisteredPayload'
+    
+    UserPermissionChanged:
+      name: UserPermissionChanged
+      title: Права пользователя изменены
+      summary: Изменены права доступа пользователя
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UserPermissionChangedPayload'
+
+  schemas:
+    DeviceRegisteredPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          description: Уникальный идентификатор события
+          example: "evt-device-001"
+        event_type:
+          type: string
+          const: "device.registered"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:30:00Z"
+        data:
+          type: object
+          properties:
+            device_id:
+              type: string
+              example: "sensor-temperature-001"
+            device_type:
+              type: string
+              example: "temperature_sensor"
+            home_id:
+              type: string
+              example: "home-12345"
+            location:
+              type: string
+              example: "Living Room"
+            registered_by:
+              type: string
+              description: ID пользователя, зарегистрировавшего устройство
+              example: "user-001"
+    
+    DeviceStatusChangedPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-device-002"
+        event_type:
+          type: string
+          const: "device.status_changed"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:31:00Z"
+        data:
+          type: object
+          properties:
+            device_id:
+              type: string
+              example: "sensor-temperature-001"
+            previous_status:
+              type: string
+              enum: [online, offline]
+              example: "online"
+            current_status:
+              type: string
+              enum: [online, offline]
+              example: "offline"
+            reason:
+              type: string
+              description: Причина изменения статуса
+              example: "Connection timeout"
+    
+    TelemetryReceivedPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-telemetry-001"
+        event_type:
+          type: string
+          const: "telemetry.received"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:32:00Z"
+        data:
+          type: object
+          properties:
+            device_id:
+              type: string
+              example: "sensor-temperature-001"
+            measurements:
+              type: object
+              properties:
+                temperature:
+                  type: number
+                  example: 22.5
+                humidity:
+                  type: number
+                  example: 45.0
+            location:
+              type: string
+              example: "Living Room"
+    
+    TelemetryThresholdPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-telemetry-002"
+        event_type:
+          type: string
+          const: "telemetry.threshold"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:33:00Z"
+        severity:
+          type: string
+          enum: [warning, critical]
+          example: "critical"
+        data:
+          type: object
+          properties:
+            device_id:
+              type: string
+              example: "sensor-temperature-001"
+            metric:
+              type: string
+              example: "temperature"
+            current_value:
+              type: number
+              example: 30.5
+            threshold_value:
+              type: number
+              example: 28.0
+            threshold_type:
+              type: string
+              enum: [above, below]
+              example: "above"
+    
+    AutomationTriggeredPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-automation-001"
+        event_type:
+          type: string
+          const: "automation.triggered"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T18:00:00Z"
+        data:
+          type: object
+          properties:
+            scenario_id:
+              type: string
+              example: "evening-mode"
+            scenario_name:
+              type: string
+              example: "Evening Mode"
+            triggered_by:
+              type: string
+              enum: [schedule, manual, sensor_event, weather]
+              example: "schedule"
+            trigger_details:
+              type: object
+              description: Детали триггера
+    
+    AutomationCompletedPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-automation-002"
+        event_type:
+          type: string
+          const: "automation.completed"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T18:00:30Z"
+        data:
+          type: object
+          properties:
+            scenario_id:
+              type: string
+              example: "evening-mode"
+            execution_time_ms:
+              type: integer
+              description: Время выполнения в миллисекундах
+              example: 2500
+            actions_executed:
+              type: integer
+              description: Количество выполненных действий
+              example: 5
+    
+    AutomationFailedPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-automation-003"
+        event_type:
+          type: string
+          const: "automation.failed"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T18:00:15Z"
+        data:
+          type: object
+          properties:
+            scenario_id:
+              type: string
+              example: "evening-mode"
+            error_code:
+              type: string
+              example: "DEVICE_UNREACHABLE"
+            error_message:
+              type: string
+              example: "Failed to reach device sensor-temperature-001"
+            failed_action:
+              type: string
+              description: Действие, на котором произошла ошибка
+              example: "set_temperature"
+    
+    UserRegisteredPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-user-001"
+        event_type:
+          type: string
+          const: "user.registered"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:00:00Z"
+        data:
+          type: object
+          properties:
+            user_id:
+              type: string
+              example: "user-001"
+            email:
+              type: string
+              format: email
+              example: "user@example.com"
+            role:
+              type: string
+              enum: [owner, family_member, guest]
+              example: "owner"
+    
+    UserPermissionChangedPayload:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - timestamp
+        - data
+      properties:
+        event_id:
+          type: string
+          example: "evt-user-002"
+        event_type:
+          type: string
+          const: "user.permission_changed"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-11-04T10:05:00Z"
+        data:
+          type: object
+          properties:
+            user_id:
+              type: string
+              example: "user-002"
+            previous_role:
+              type: string
+              example: "guest"
+            new_role:
+              type: string
+              example: "family_member"
+            changed_by:
+              type: string
+              description: ID пользователя, изменившего права
+              example: "user-001"
+
+  securitySchemes:
+    amqpAuth:
+      type: userPassword
+      description: AMQP authentication using username and password
+
